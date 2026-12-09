@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import type { BackgroundJobHandlers } from "./background-jobs.js";
 import {
   connectionCleanupJob,
   connectionCleanupJobKey,
@@ -24,6 +23,7 @@ import {
   teamChatAmbientJob,
   teamChatEngageJob,
 } from "./background-jobs.js";
+import type { BackgroundJobHandlers } from "./types.js";
 
 function handlers(): BackgroundJobHandlers {
   return {
@@ -41,6 +41,7 @@ function handlers(): BackgroundJobHandlers {
     "call.expire": vi.fn(async () => undefined),
     "phone_call.recover": vi.fn(async () => undefined),
     "history.compact": vi.fn(async () => undefined),
+    "distill.export": vi.fn(async () => undefined),
     "memory.retain-turn": vi.fn(async () => undefined),
     "memory.purge-history": vi.fn(async () => undefined),
     "messaging.send": vi.fn(async () => undefined),
@@ -54,7 +55,6 @@ function handlers(): BackgroundJobHandlers {
     "connection.hosted-sign-in-cleanup": vi.fn(async () => undefined),
     "connection.organization-cleanup": vi.fn(async () => undefined),
     "computer.machine-cleanup": vi.fn(async () => undefined),
-    "computer.member-cleanup": vi.fn(async () => undefined),
     "team_chat.engage": vi.fn(async () => undefined),
     "team_chat.ambient": vi.fn(async () => undefined),
     "cloud_agent.poll": vi.fn(async () => undefined),
@@ -70,6 +70,19 @@ function handlers(): BackgroundJobHandlers {
 }
 
 describe("background job contracts", () => {
+  it("acknowledges a queued reminder retired by a newer release without sending it", async () => {
+    const target = handlers();
+    await expect(
+      dispatchBackgroundJob(target, "email.lifecycle", {
+        kind: "model-connection",
+        organizationId: "organization-1",
+        userId: "user-1",
+        message: { subject: "Test subject", text: "Test body" },
+      }),
+    ).resolves.toBeUndefined();
+    expect(target["email.lifecycle"]).not.toHaveBeenCalled();
+  });
+
   it("validates and dispatches captured memory cleanup with native retry limits", async () => {
     const payload = {
       spaceId: "space-1",

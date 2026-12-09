@@ -130,6 +130,7 @@ export function createJobReconciler(
     reconcileNativeCalendarRetention?: () => Promise<void>;
     reconcileRoutineItemRetention?: () => Promise<void>;
     reconcileHomeStorage?: () => Promise<void>;
+    reconcileDistillExport?: () => Promise<void>;
     reconcileIdleComputers?: () => Promise<void>;
     reconcileDeadJobs?: () => Promise<void>;
     /** Gives chat messages whose backup job was lost a new one. */
@@ -179,6 +180,7 @@ export function createJobReconciler(
     deps.reconcileNativeCalendarRetention,
     deps.reconcileRoutineItemRetention,
     deps.reconcileHomeStorage,
+    deps.reconcileDistillExport,
     deps.reconcileIdleComputers,
     deps.reconcileDeadJobs,
     deps.reconcileChatDelivery,
@@ -255,8 +257,7 @@ export function createJobReconciler(
           updatedAt: true,
           botId: true,
           trigger: true,
-          bot: { select: { computerId: true, conversationMode: true } },
-          thread: { select: { memberUserId: true } },
+          bot: { select: { computerId: true } },
         },
       });
 
