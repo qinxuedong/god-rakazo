@@ -4322,3 +4322,27 @@ model ExternalTrigger {
   @@index([provider, app, event, externalId])
   @@map("external_triggers")
 }
+
+// Scheduling state and per-bot read cursors for the daily transcript export
+// (adapters/distill). System-only: the worker reconciler and export job run as system.
+model DistillState {
+  id            String    @id @default("singleton")
+  nextRunAt     DateTime?
+  lastEnqueuedAt DateTime?
+  lastExportAt  DateTime?
+  lastExportDay String?
+  updatedAt     DateTime  @updatedAt
+
+  @@map("distill_state")
+}
+
+model DistillCursor {
+  botId          String    @id
+  spaceId        String
+  afterCreatedAt DateTime?
+  afterId        String?
+  updatedAt      DateTime  @updatedAt
+
+  @@map("distill_cursors")
+
+}

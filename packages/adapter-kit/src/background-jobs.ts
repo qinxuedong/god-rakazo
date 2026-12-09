@@ -42,6 +42,8 @@ export interface BackgroundJobPayloads {
   /** Wake the thread once the media holder finishes writing the final transcript. */
   "phone_call.wake": { callId: string; threadId: string };
   "history.compact": { threadId: string; userId?: string };
+  /** Daily transcript export: the server-side half of bot distillation (adapters/distill). */
+  "distill.export": { day: string };
   /** Retry a failed post-clear purge without relying on deleted thread/run rows. */
   "memory.purge-history": z.infer<typeof memoryPurge>;
   /**
@@ -346,6 +348,7 @@ const payloadSchemas = {
     threadId: z.string().min(1),
     userId: z.string().min(1).optional(),
   }),
+  "distill.export": z.object({ day: z.string().min(1) }),
   "memory.purge-history": memoryPurge,
   "memory.submit-turn": memorySubmission,
   "memory.retain-turn": z.object({
@@ -841,6 +844,20 @@ export function memoryRetainTurnJob(
       ? memoryRetainTurnRecoveryJobKey(runId)
       : `memory.retain-turn:${runId}${options.pending ? ":settle" : ""}`,
     ...(options.availableAt ? { availableAt: options.availableAt } : {}),
+    maxAttempts: 4,
+  };
+}
+
+export function distillExportJobKey(day: string): string {
+  return `distill.export:${day}`;
+}
+
+/** One export per day; a re-enqueue replaces the pending copy instead of stacking. */
+export function distillExportJob(day: string): BackgroundJob {
+  return {
+    name: "distill.export",
+    payload: { day },
+    replaceKey: distillExportJobKey(day),
     maxAttempts: 4,
   };
 }
