@@ -17,6 +17,7 @@ export interface DistillExportSummary {
   day: string;
   bots: number;
   messages: number;
+  spaces: number;
   dir: string;
 }
 
@@ -50,19 +51,18 @@ async function writeJsonAtomic(target: string, value: unknown): Promise<void> {
 
 /**
  * The privileged half of daily distillation: read each bot's direct thread past its cursor,
- * decrypt through the normal client path, and leave plaintext bundles plus a manifest where the
- * sandboxes' shared drop mount lets every bot read its own day. Distillation itself stays with
- * the bots, so prompt changes never need a redeploy. Runs as system; holds no tenant session.
+ * decrypt through the normal client path, and leave plaintext bundles plus a manifest under a
+ * per-Space subtree. Sandboxes mount only their own Space's subtree read-only (C3 isolation),
+ * so work and personal corpora never mix. Distillation itself stays with the bots, so prompt
+ * changes never need a redeploy. Runs as system; holds no tenant session.
  */
 export async function runDistillExport(
   prisma: PrismaClient,
   input: { day: string; dropDir: string },
 ): Promise<DistillExportSummary> {
   const logger = getLogger();
-  const dayDir = path.join(input.dropDir, "distill", input.day);
-  await mkdir(dayDir, { recursive: true });
   const bots = await prisma.bot.findMany({ select: { id: true, name: true, spaceId: true } });
-  const manifestBots: Array<{
+  type SpaceBot = {
     botId: string;
     name: string;
     spaceId: string;
@@ -71,7 +71,9 @@ export async function runDistillExport(
     from: string | null;
     to: string | null;
     file: string;
-  }> = [];
+  };
+  // C3 isolation: one subtree per Space; sandboxes only ever mount their own Space's subtree.
+  const spaceBots = new Map<string, SpaceBot[]>();
   let total = 0;
   for (const bot of bots) {
     const thread = await prisma.thread.findUnique({
@@ -79,6 +81,8 @@ export async function runDistillExport(
       select: { id: true },
     });
     if (!thread) continue;
+    const dayDir = path.join(input.dropDir, bot.spaceId, input.day);
+    await mkdir(dayDir, { recursive: true });
     const cursor = await prisma.distillCursor.findUnique({ where: { botId: bot.id } });
     const entries: BundleEntry[] = [];
     let after = cursor?.afterCreatedAt ?? null;
@@ -147,7 +151,8 @@ export async function runDistillExport(
       });
     }
     total += entries.length;
-    manifestBots.push({
+    const list = spaceBots.get(bot.spaceId) ?? [];
+    list.push({
       botId: bot.id,
       name: bot.name,
       spaceId: bot.spaceId,
@@ -157,19 +162,23 @@ export async function runDistillExport(
       to: entries[entries.length - 1]?.at ?? null,
       file,
     });
+    spaceBots.set(bot.spaceId, list);
   }
   const generatedAt = new Date().toISOString();
-  await writeJsonAtomic(path.join(dayDir, "manifest.json"), {
-    day: input.day,
-    generatedAt,
-    bots: manifestBots,
-    messages: total,
-  });
-  await writeJsonAtomic(path.join(input.dropDir, "distill", "latest.json"), {
-    day: input.day,
-    generatedAt,
-    manifest: `distill/${input.day}/manifest.json`,
-  });
+  for (const [spaceId, list] of spaceBots) {
+    const spaceDir = path.join(input.dropDir, spaceId);
+    await writeJsonAtomic(path.join(spaceDir, input.day, "manifest.json"), {
+      day: input.day,
+      generatedAt,
+      bots: list,
+      messages: list.reduce((sum, entry) => sum + entry.messages, 0),
+    });
+    await writeJsonAtomic(path.join(spaceDir, "latest.json"), {
+      day: input.day,
+      generatedAt,
+      manifest: `${input.day}/manifest.json`,
+    });
+  }
   await prisma.distillState.upsert({
     where: { id: "singleton" },
     create: { id: "singleton", lastExportAt: new Date(), lastExportDay: input.day },
@@ -177,9 +186,22 @@ export async function runDistillExport(
   });
   logger.info("distill export written", {
     "distill.day": input.day,
-    "distill.bots": manifestBots.length,
+    "distill.bots": totalBots(spaceBots),
+    "distill.spaces": spaceBots.size,
     "distill.messages": total,
-    "distill.dir": dayDir,
+    "distill.dir": input.dropDir,
   });
-  return { day: input.day, bots: manifestBots.length, messages: total, dir: dayDir };
+  return {
+    day: input.day,
+    bots: totalBots(spaceBots),
+    messages: total,
+    spaces: spaceBots.size,
+    dir: input.dropDir,
+  };
+}
+
+function totalBots(spaceBots: Map<string, { messages: number }[]>): number {
+  let n = 0;
+  for (const list of spaceBots.values()) n += list.length;
+  return n;
 }

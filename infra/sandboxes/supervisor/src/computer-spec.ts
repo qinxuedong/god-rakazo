@@ -491,6 +491,20 @@ function labeledMountSources(labels: Record<string, string> | undefined): Record
 }
 
 /**
+ * Per-space read-only distill corpus (C3 isolation): a computer only ever sees its own Space's
+ * bundles, mounted at /mnt/distill. Unset root keeps the pre-isolation behaviour (no mount).
+ */
+export function spaceDistillMount(spaceId: string | undefined): ComputerMount | null {
+  const root = process.env.DISTILL_SPACE_ROOT?.trim();
+  if (!root || !spaceId || !/^[a-zA-Z0-9_-]+$/.test(spaceId)) return null;
+  return {
+    source: `${root.replace(/\/+$/, "")}/${spaceId}`,
+    target: "/mnt/distill",
+    readOnly: true,
+  };
+}
+
+/**
  * Whether a container carries exactly the configured host mounts. Mounts are fixed when a
  * container is created, so an added, changed or removed entry replaces the computer.
  */

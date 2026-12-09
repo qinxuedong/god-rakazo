@@ -38,6 +38,7 @@ import {
   resolveSpaceComputerLimit,
   screenPorts,
   screenUrlWithToken,
+  spaceDistillMount,
   xdotoolCommand,
 } from "./computer-spec.js";
 import {
@@ -253,6 +254,8 @@ app.post("/computers", async (c) => {
           computerEgressMode !== "restricted" ||
           botNetworkInfo?.Options?.["com.docker.network.bridge.name"] ===
             computerBridgeNameFor(body.botId);
+        const spaceMount = spaceDistillMount(info.Config.Labels?.["rakazo.spaceId"]);
+        const desiredMounts = spaceMount ? [...computerMounts, spaceMount] : computerMounts;
         if (
           info.Image === desired.Id &&
           // A named-network container must also still be attached: a network
@@ -266,7 +269,7 @@ app.post("/computers", async (c) => {
           // DNS is fixed when a container is created, so a changed setting replaces it.
           computerDnsMatches(info.HostConfig.Dns, computerDns) &&
           // So are host mounts: an added, changed or removed one replaces the computer.
-          computerMountsMatch(info, computerMounts) &&
+          computerMountsMatch(info, desiredMounts) &&
           // So is the render node with its group.
           computerGpuMatches(info, gpu) &&
           // And GPUs: turning them on or off, or changing the count, replaces it too.
@@ -326,6 +329,7 @@ app.post("/computers", async (c) => {
           screenNetworkMode === "internal"
             ? undefined
             : await ensureBotNetwork(body.botId, networkOwner);
+        const createSpaceMount = spaceDistillMount(body.spaceId);
         const options = containerCreateOptions({
           name,
           image: COMPUTER_IMAGE,
@@ -337,7 +341,7 @@ app.post("/computers", async (c) => {
           controlToken: randomUUID(),
           publishControlPort: controlViaLoopback,
           dns: computerDns,
-          mounts: computerMounts,
+          mounts: createSpaceMount ? [...computerMounts, createSpaceMount] : computerMounts,
           gpu,
           computeGpus: computerComputeGpus,
           browserProxyPacUrl: computerBrowserProxyPacUrl,
