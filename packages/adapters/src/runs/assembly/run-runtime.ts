@@ -408,6 +408,7 @@ export function createRunRuntime(
     prisma: deps.prisma,
     sandbox: deps.sandbox,
     home: deps.home,
+    dataDir: env.dataDir,
     artifacts: deps.artifacts,
     jobs: deps.jobs,
     events: deps.events,
