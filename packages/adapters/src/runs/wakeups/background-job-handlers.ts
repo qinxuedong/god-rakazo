@@ -48,6 +48,7 @@ import {
   deviceInvocationDue,
   expireDeviceInvocation,
 } from "../../devices/execution/device-invocations.js";
+import { runDistillExport } from "../../distill/export.js";
 import { retryConnectionCleanup } from "../../integrations/connection-cleanup.js";
 import type { ConnectorRegistry } from "../../integrations/connector-registry.js";
 import { pollMediaVideo } from "../../media/media-video-poll.js";
@@ -502,6 +503,16 @@ export function createBackgroundJobHandlers(deps: {
     // The mail belongs to an account, not to a Space.
     "email.lifecycle": async (payload) => {
       await runAsSystem("send a lifecycle email", async () => deps.lifecycleEmail?.(payload));
+    },
+    // Cross-bot by design: the export reads every bot's own thread as system and leaves
+    // plaintext bundles in the shared drop mount; no tenant session is involved.
+    "distill.export": async ({ day }) => {
+      await runAsSystem("distill export", () =>
+        runDistillExport(deps.prisma, {
+          day,
+          dropDir: process.env.DISTILL_DROP_DIR?.trim() || "/mnt/drop",
+        }),
+      );
     },
     "history.compact": spaceWork(thread, async (payload) => {
       // Retrieval policies use stored context without paid message-count compaction.
