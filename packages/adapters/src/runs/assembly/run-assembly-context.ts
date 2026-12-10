@@ -541,10 +541,11 @@ export async function buildTurnPrompt(
       )
     : replayHistory;
   const runtimeHistory = [...historicalContext, ...historyWithImages, ...recalledContext];
-  const groupDirectory =
-    conversationThread.groupId || ownerComputerRoutine
-      ? undefined
-      : await loadBotGroupDirectory(deps.prisma, run);
+  // C4: group threads keep the group directory too, so a bot can see which teammates sit in
+  // which room and choose handoff (in-room) vs message_bot (private, any room) correctly.
+  const groupDirectory = ownerComputerRoutine
+    ? undefined
+    : await loadBotGroupDirectory(deps.prisma, run);
   const botDirectory =
     [renderBotDirectory(parts.tools.teammates, parts.tools.strategicBuiltins), groupDirectory]
       .filter(Boolean)

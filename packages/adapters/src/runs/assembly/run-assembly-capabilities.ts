@@ -744,22 +744,22 @@ export async function selectRunTools(
           (sourceMessage && mayBeChannelMessage(sourceMessage)),
       ),
   );
-  // In a group the members are the room's; a bot elsewhere messages the Space's other bots. A
-  // routine with its owner's computer messages none, nor reads their names and descriptions.
-  const teammates =
-    conversationThread.groupId || ownerComputerRoutine
-      ? []
-      : await deps.prisma.bot.findMany({
-          where: {
-            spaceId: run.spaceId,
-            archivedAt: null,
-            id: { not: bot.id },
-            thread: { isNot: null },
-          },
-          select: { id: true, name: true, description: true },
-          orderBy: { createdAt: "asc" },
-          take: BOT_DIRECTORY_LIMIT,
-        });
+  // C4: a group thread also dispatches privately with message_bot, so it needs the Space roster
+  // and its ids just like an own chat; only a routine on its owner's computer messages nobody,
+  // nor reads their names and descriptions.
+  const teammates = ownerComputerRoutine
+    ? []
+    : await deps.prisma.bot.findMany({
+        where: {
+          spaceId: run.spaceId,
+          archivedAt: null,
+          id: { not: bot.id },
+          thread: { isNot: null },
+        },
+        select: { id: true, name: true, description: true },
+        orderBy: { createdAt: "asc" },
+        take: BOT_DIRECTORY_LIMIT,
+      });
   // Another group the bot belongs to, which post_to_group can post into.
   const otherGroups = await deps.prisma.chatGroup.findMany({
     where: {
