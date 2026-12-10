@@ -38,7 +38,6 @@ import {
   computerUnavailableToolReason,
   createdRunToolUnavailableReason,
   disabledBuiltinToolUnavailableReason,
-  groupMessageBotUnavailableReason,
   routineRunToolUnavailableReason,
 } from "./run-tool-selection.prompt.js";
 import { USER_COMPUTER_SCREEN_TOOLS, USER_COMPUTER_TOOLS } from "./run-tools-user-computer.js";
@@ -405,8 +404,6 @@ export function unavailableBuiltinToolReasons(
       reasons[name] = disabledBuiltinToolUnavailableReason(name);
     } else if (options.computerAvailable === false && COMPUTER_TOOL_NAMES.has(name)) {
       reasons[name] = computerUnavailableToolReason(name);
-    } else if (options.groupId && name === "message_bot") {
-      reasons[name] = groupMessageBotUnavailableReason(offeredNames.has("handoff_to_bot"));
     } else if (isBackgroundRunTrigger(options.trigger) && BACKGROUND_DROPPED_TOOL_NAMES.has(name)) {
       reasons[name] = backgroundRunToolUnavailableReason(name, offeredNames.has("ticket_comment"));
     } else if (options.trigger === "routine" && ROUTINE_RUN_HIDDEN_TOOLS.has(name)) {

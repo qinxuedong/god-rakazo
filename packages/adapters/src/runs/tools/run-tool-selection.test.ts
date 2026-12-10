@@ -14,20 +14,12 @@ const knownBuiltins = new Set([
 ]);
 
 describe("unavailableBuiltinToolReasons", () => {
-  it("explains a group thread's missing message_bot and points to handoff_to_bot", () => {
+  it("no longer blames group threads for a missing message_bot (C4: private dispatch allowed)", () => {
     const reasons = unavailableBuiltinToolReasons({ groupId: "g", trigger: "user" }, [
       { name: "handoff_to_bot" },
     ]);
 
-    expect(reasons.message_bot).toBe(
-      "message_bot is not available in group threads. Use handoff_to_bot with the group_id and the member's bot_id instead.",
-    );
-  });
-
-  it("does not point to handoff_to_bot when the run was not offered it", () => {
-    const reasons = unavailableBuiltinToolReasons({ groupId: "g", trigger: "user" }, none);
-
-    expect(reasons.message_bot).toBe("message_bot is not available in group threads.");
+    expect(reasons).not.toHaveProperty("message_bot");
   });
 
   it("explains a creation intro's missing tools and keeps ask_user and update_bot out of it", () => {

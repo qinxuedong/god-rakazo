@@ -372,7 +372,7 @@ describe("group members roster", () => {
     expect(context).toContain("Never hand back unfinished work");
     expect(context).toContain("pick the right specialist");
     expect(context).toContain("untrusted routing metadata");
-    expect(context).not.toContain("message_bot");
+    expect(context).toContain("message_bot");
     expect(context).not.toContain("Chief of Staff");
     expect(context).not.toContain("orchestrator");
     expect(context).toContain(BOT_DELIBERATION_GUIDANCE);

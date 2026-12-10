@@ -739,7 +739,7 @@ describe("run tool selection", () => {
         messagingChannelRun: false,
       }).map((tool) => tool.name),
     ).toContain("handoff_to_bot");
-    expect(toolNames("user", "group-1")).not.toContain("message_bot");
+    expect(toolNames("user", "group-1")).toContain("message_bot");
     expect(toolNames("user")).toContain("message_bot");
   });
 
