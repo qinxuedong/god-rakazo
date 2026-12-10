@@ -512,7 +512,9 @@ export async function buildTurnPrompt(
     parts.promptHistory && Boolean(turnCheckpoint) === Boolean(parts.saved.turnCheckpoint)
       ? parts.promptHistory
       : loadPromptHistory(hold, { ...parts, saved: { ...parts.saved, turnCheckpoint } }),
-    conversationThread.groupId || !parts.tools.hasOtherGroups
+    // C4: group threads keep the group directory too, so a bot can see which teammates sit in
+    // which room and choose handoff (in-room) vs message_bot (private, any room) correctly.
+    !parts.tools.hasOtherGroups
       ? undefined
       : timing.measure("prompt_directory", () => loadBotGroupDirectory(deps.prisma, run)),
     timing.measure("prompt_metadata", () =>

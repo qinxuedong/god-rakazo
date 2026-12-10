@@ -764,12 +764,10 @@ export async function selectRunTools(
     teamChatCapabilities,
     createBotsAllowed,
   ] = await Promise.all([
-    // Groups use their own roster.
+    // C4: group threads also keep the Space roster so private message_bot dispatch works.
     parts.preloaded
       ? parts.preloaded.teammates
-      : conversationThread.groupId
-        ? []
-        : deps.prisma.bot.findMany({
+      : deps.prisma.bot.findMany({
             where: {
               spaceId: run.spaceId,
               archivedAt: null,

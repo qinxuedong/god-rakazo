@@ -765,19 +765,18 @@ export async function preloadRunMetadata(
             select: { name: true },
           })
         : null,
-      conversationThread.groupId
-        ? []
-        : deps.prisma.bot.findMany({
-            where: {
-              spaceId: run.spaceId,
-              archivedAt: null,
-              id: { not: bot.id },
-              thread: { isNot: null },
-            },
-            select: { id: true, name: true, description: true },
-            orderBy: { createdAt: "asc" },
-            take: BOT_DIRECTORY_LIMIT,
-          }),
+      // C4: group threads keep the Space roster so private message_bot dispatch is offered.
+      deps.prisma.bot.findMany({
+        where: {
+          spaceId: run.spaceId,
+          archivedAt: null,
+          id: { not: bot.id },
+          thread: { isNot: null },
+        },
+        select: { id: true, name: true, description: true },
+        orderBy: { createdAt: "asc" },
+        take: BOT_DIRECTORY_LIMIT,
+      }),
       deps.prisma.chatGroup.findMany({
         where: {
           spaceId: run.spaceId,
