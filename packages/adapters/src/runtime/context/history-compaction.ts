@@ -226,6 +226,7 @@ export async function compactHistory(
   deps: CompactHistoryDeps,
   threadId: string,
   requesterId?: string,
+  payerBotId?: string,
 ): Promise<void> {
   const thread = await deps.prisma.thread.findUniqueOrThrow({ where: { id: threadId } });
   const anchor = thread.sideChatOfMessageId
@@ -234,8 +235,14 @@ export async function compactHistory(
         select: { thread: { select: { botId: true, memberBotId: true } } },
       })
     : null;
+  // C4: a group thread owns no single bot, so the bot whose turn queued the job pays for the
+  // summary; without that fallback group histories would never compact and overflow the window.
   const botId =
-    thread.botId ?? thread.memberBotId ?? anchor?.thread.botId ?? anchor?.thread.memberBotId;
+    thread.botId ??
+    thread.memberBotId ??
+    anchor?.thread.botId ??
+    anchor?.thread.memberBotId ??
+    payerBotId;
   if (!botId) return;
   const isPrivateMemberThread = Boolean(thread.memberUserId || thread.memberBotId);
   // The member whose turn asked for the summary pays for it, as for the turn. One who has since
@@ -639,6 +646,6 @@ export async function compactHistory(
       COMPACTION_BATCH_SIZE,
     )
   ) {
-    await deps.jobs.enqueue(historyCompactJob(threadId, requesterId));
+    await deps.jobs.enqueue(historyCompactJob(threadId, requesterId, payerBotId));
   }
 }

@@ -41,7 +41,8 @@ export interface BackgroundJobPayloads {
   "phone_call.hangup": { callId: string };
   /** Wake the thread once the media holder finishes writing the final transcript. */
   "phone_call.wake": { callId: string; threadId: string };
-  "history.compact": { threadId: string; userId?: string };
+  // Group threads own no single bot: the bot whose turn queued the job pays for the summary.
+  "history.compact": { threadId: string; userId?: string; botId?: string };
   /** Daily transcript export: the server-side half of bot distillation (adapters/distill). */
   "distill.export": { day: string };
   /** Retry a failed post-clear purge without relying on deleted thread/run rows. */
@@ -347,6 +348,7 @@ const payloadSchemas = {
   "history.compact": z.object({
     threadId: z.string().min(1),
     userId: z.string().min(1).optional(),
+    botId: z.string().min(1).optional(),
   }),
   "distill.export": z.object({ day: z.string().min(1) }),
   "memory.purge-history": memoryPurge,
@@ -720,10 +722,14 @@ export function historyCompactJobKey(threadId: string): string {
  */
 export const HISTORY_COMPACT_MAX_ATTEMPTS = 4;
 
-export function historyCompactJob(threadId: string, userId?: string): BackgroundJob {
+export function historyCompactJob(
+  threadId: string,
+  userId?: string,
+  botId?: string,
+): BackgroundJob {
   return {
     name: "history.compact",
-    payload: userId ? { threadId, userId } : { threadId },
+    payload: { threadId, ...(userId ? { userId } : {}), ...(botId ? { botId } : {}) },
     replaceKey: historyCompactJobKey(threadId),
     maxAttempts: HISTORY_COMPACT_MAX_ATTEMPTS,
   };
