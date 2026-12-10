@@ -396,6 +396,18 @@ describe("historyCompactJob", () => {
     expect(HISTORY_COMPACT_MAX_ATTEMPTS).toBeLessThan(25);
   });
 
+  it("names the requesting turn's bot as payer for threads that own no bot", () => {
+    expect(historyCompactJob("thread-1", "user-1", "bot-7").payload).toEqual({
+      threadId: "thread-1",
+      userId: "user-1",
+      botId: "bot-7",
+    });
+    expect(historyCompactJob("thread-1", undefined, "bot-7").payload).toEqual({
+      threadId: "thread-1",
+      botId: "bot-7",
+    });
+  });
+
   it("keys different threads differently", () => {
     expect(historyCompactJobKey("thread-1")).not.toBe(historyCompactJobKey("thread-2"));
   });

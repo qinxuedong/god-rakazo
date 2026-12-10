@@ -1579,4 +1579,38 @@ describe("compactHistory", () => {
     expect(harness.thread.historyCompactionSummary).toBe("Summary of 50 messages.");
     expect(harness.saveMemory).not.toHaveBeenCalled();
   });
+
+  it("compacts a group thread with the requesting turn's bot as payer", async () => {
+    const resolveModel = vi.fn(async () => ({
+      provider: "openrouter",
+      id: "summary-model",
+      apiKey: "member-key",
+    }));
+    const harness = compactionHarness({
+      botId: null,
+      resolveModel,
+      nextMessageSeq: 150,
+    });
+
+    await compactHistory(harness.deps, "thread-1", "user-1", "bot-7");
+
+    expect(resolveModel).toHaveBeenCalledWith({
+      userId: "user-1",
+      spaceId: "workspace-1",
+      botId: "bot-7",
+    });
+    expect(harness.thread.historyCompactedUpToSeq).toBe(49);
+    expect(harness.jobs.enqueue).toHaveBeenCalledWith(
+      historyCompactJob("thread-1", "user-1", "bot-7"),
+    );
+  });
+
+  it("still skips a group thread when no turn bot is named", async () => {
+    const harness = compactionHarness({ botId: null, deploymentModelKey: "openrouter-key" });
+
+    await compactHistory(harness.deps, "thread-1", "user-1");
+
+    expect(harness.runtime.run).not.toHaveBeenCalled();
+    expect(harness.thread.historyCompactedUpToSeq).toBeNull();
+  });
 });

@@ -438,7 +438,7 @@ async function finalReply(ctx: RunContext) {
 // the failure path, where a second finalizeRun would match no rows and silently
 // skip the completion notification.
 async function enqueueHistoryCompaction(ctx: RunContext) {
-  const { deps, run, thread } = ctx;
+  const { deps, run, bot, thread } = ctx;
   try {
     const updatedThread = await deps.prisma.thread.findUniqueOrThrow({
       where: { id: thread.id },
@@ -457,7 +457,8 @@ async function enqueueHistoryCompaction(ctx: RunContext) {
         COMPACTION_BATCH_SIZE,
       )
     ) {
-      await deps.jobs.enqueue(historyCompactJob(thread.id, run.userId));
+      // C4: group threads own no bot, so name this turn's bot as the summary's payer.
+      await deps.jobs.enqueue(historyCompactJob(thread.id, run.userId, bot.id));
     }
   } catch (error) {
     getLogger().error("history.compact enqueue failed", error);
