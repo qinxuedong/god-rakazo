@@ -306,9 +306,10 @@ describe("filterBuiltinToolsForThread", () => {
     { name: "remember" },
   ];
 
-  it("keeps handoff and schedule tools in groups", () => {
+  it("keeps private dispatch and schedule tools in groups (C4)", () => {
     expect(filterBuiltinToolsForThread(tools, "group-1").map((tool) => tool.name)).toEqual([
       "message_group",
+      "message_bot",
       "schedule_create",
       "schedule_list",
       "schedule_cancel",

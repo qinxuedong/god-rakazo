@@ -1,4 +1,4 @@
-import { DEFAULT_CONTEXT_STRATEGY, historyCompactJob } from "@rakazo/adapter-kit";
+import { historyCompactJob } from "@rakazo/adapter-kit";
 import type { MessageBlock } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
@@ -491,8 +491,9 @@ async function enqueueHistoryCompaction(ctx: RunContext) {
         historyCompactedUpToSeq: true,
       },
     });
+    // C4: summaries shrink the verbatim window under every context strategy, not only
+    // "current"; without them long group threads grow until the model window overflows.
     if (
-      (deps.contextStrategy ?? DEFAULT_CONTEXT_STRATEGY) === "current" &&
       shouldEnqueueCompaction(
         updatedThread.nextMessageSeq,
         updatedThread.historyCompactedUpToSeq,

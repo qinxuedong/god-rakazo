@@ -1,12 +1,6 @@
 import { supportedDevSandboxProviders } from "../../computers/sandbox/sandbox-kind-capabilities.js";
 
 /** Model-facing reasons for a built-in tool this run was not offered, by why it was dropped. */
-export function groupMessageBotUnavailableReason(messageGroupOffered: boolean): string {
-  return messageGroupOffered
-    ? "message_bot is not available in group threads. Use message_group with the member's bot_id instead."
-    : "message_bot is not available in group threads.";
-}
-
 export function createdRunToolUnavailableReason(name: string): string {
   return `${name} is not available until the user says what this bot is for. Use ask_user.`;
 }

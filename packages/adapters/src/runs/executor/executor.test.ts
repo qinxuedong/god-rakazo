@@ -822,7 +822,7 @@ describe("run tool selection", () => {
       expect(outside(trigger)).not.toContain("message_group");
       expect(toolNames(trigger, "group-1")).toContain("message_group");
     }
-    expect(toolNames("user", "group-1")).not.toContain("message_bot");
+    expect(toolNames("user", "group-1")).toContain("message_bot");
     expect(toolNames("user")).toContain("message_bot");
   });
 

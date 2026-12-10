@@ -42,20 +42,12 @@ describe("devSandboxAvailability", () => {
 });
 
 describe("unavailableBuiltinToolReasons", () => {
-  it("explains a group thread's missing message_bot and points to message_group", () => {
+  it("no longer blames group threads for a missing message_bot (C4: private dispatch allowed)", () => {
     const reasons = unavailableBuiltinToolReasons({ groupId: "g", trigger: "user" }, [
       { name: "message_group" },
     ]);
 
-    expect(reasons.message_bot).toBe(
-      "message_bot is not available in group threads. Use message_group with the member's bot_id instead.",
-    );
-  });
-
-  it("does not point to message_group when the run was not offered it", () => {
-    const reasons = unavailableBuiltinToolReasons({ groupId: "g", trigger: "user" }, none);
-
-    expect(reasons.message_bot).toBe("message_bot is not available in group threads.");
+    expect(reasons).not.toHaveProperty("message_bot");
   });
 
   it("explains a creation intro's missing tools and keeps ask_user and update_bot out of it", () => {
