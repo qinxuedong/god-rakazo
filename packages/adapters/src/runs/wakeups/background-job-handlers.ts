@@ -515,9 +515,8 @@ export function createBackgroundJobHandlers(deps: {
       );
     },
     "history.compact": spaceWork(thread, async (payload) => {
-      // Retrieval policies use stored context without paid message-count compaction.
-      // Skip legacy backlog work after a policy change.
-      if (deps.executor.contextStrategy && deps.executor.contextStrategy !== "current") return;
+      // C4: summaries shrink the verbatim window under every context strategy, so a queued
+      // backlog is drained regardless of the executor's policy.
       await compactHistory(
         {
           prisma: deps.prisma,

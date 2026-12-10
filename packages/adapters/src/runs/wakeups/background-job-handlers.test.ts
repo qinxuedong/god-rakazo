@@ -202,7 +202,7 @@ describe("createBackgroundJobHandlers", () => {
   });
 
   it.each([undefined, "retrieval", "snapshots", "cache-aware"] as const)(
-    "does not spend on a queued legacy compaction after switching to %s",
+    "drains a queued compaction backlog under %s too (C4)",
     async (contextStrategy) => {
       vi.mocked(compactHistory).mockClear();
       const runtime = { run: vi.fn() } as unknown as AgentRuntime;
@@ -227,7 +227,8 @@ describe("createBackgroundJobHandlers", () => {
 
       await handlers["history.compact"]({ threadId: "thread-fixture" });
 
-      expect(compactHistory).not.toHaveBeenCalled();
+      expect(compactHistory).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(compactHistory).mock.calls[0]?.[1]).toBe("thread-fixture");
       expect(runtime.run).not.toHaveBeenCalled();
     },
   );
