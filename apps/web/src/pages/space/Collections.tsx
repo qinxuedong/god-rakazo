@@ -5,12 +5,15 @@ import type {
   CollectionRecord,
   CollectionViewType,
 } from "@rakazo/contracts";
+import { defaultCollectionFields } from "@rakazo/contracts";
+import { followStream } from "@rakazo/core";
 import {
   Badge,
   Button,
   buttonVariants,
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
   Empty,
@@ -59,7 +62,6 @@ import { collectionRecordTitle, formatFieldValue } from "../../components/views/
 import { CollectionTableView } from "../../components/views/table-view";
 import { WindowChrome } from "../../components/WindowChrome";
 import { desktopBridge } from "../../lib/platform/desktop";
-import { followStream } from "../../lib/query/follow-stream";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { spaceChanged } from "../../lib/query/space-changes";
 import { errorText } from "../../lib/query/user-error";
@@ -160,10 +162,10 @@ export function CollectionsPage() {
         {desktopBridge() ? <WindowChrome className={rail ? "md:hidden" : undefined} /> : null}
         <div className="flex min-w-fit flex-1 items-center gap-1">
           {activeCollection ? (
-            <IconTooltip label={t`All collections`}>
+            <IconTooltip label={t`Back to CRM`}>
               <Link
                 to="/app/collections"
-                aria-label={t`All collections`}
+                aria-label={t`Back to CRM`}
                 className={buttonVariants({
                   variant: "ghost",
                   size: "icon",
@@ -189,7 +191,7 @@ export function CollectionsPage() {
             </IconTooltip>
           )}
           <SectionHeading as="h2" variant="title" className="truncate">
-            {activeCollection ? activeCollection.name : <Trans>Collections</Trans>}
+            {activeCollection ? activeCollection.name : <Trans>CRM</Trans>}
           </SectionHeading>
         </div>
 
@@ -253,7 +255,7 @@ export function CollectionsPage() {
           ) : (
             <Button size="sm" onClick={() => setCreatingCollection(true)}>
               <Plus data-icon="inline-start" aria-hidden="true" />
-              <Trans>New collection</Trans>
+              <Trans>New list</Trans>
             </Button>
           )}
         </div>
@@ -274,11 +276,11 @@ export function CollectionsPage() {
                   <Table2 aria-hidden="true" />
                 </EmptyMedia>
                 <EmptyTitle>
-                  <Trans>No collections yet</Trans>
+                  <Trans>No CRM lists yet</Trans>
                 </EmptyTitle>
                 <EmptyDescription>
                   <Trans>
-                    Create a collection for contacts, projects, or anything your bots track.
+                    Create a list for contacts, deals, projects, or anything your bots track.
                   </Trans>
                 </EmptyDescription>
               </EmptyHeader>
@@ -418,27 +420,20 @@ function CreateCollectionDialog({
 
   const create = useSave({
     save: async (_: undefined, client) => {
-      const fields: CollectionField[] = [
-        { id: "title", name: t`Title`, type: "text", primary: true, required: true },
-        ...(withStatus
-          ? [
-              {
-                id: "status",
-                name: t`Status`,
-                type: "select" as const,
-                options: [
-                  { id: "open", label: t`Open` },
-                  { id: "in_progress", label: t`In progress` },
-                  { id: "done", label: t`Done` },
-                ],
-              },
-            ]
-          : []),
-        { id: "notes", name: t`Notes`, type: "text" },
-      ];
+      const fields = defaultCollectionFields(
+        {
+          title: t`Title`,
+          status: t`Status`,
+          open: t`Open`,
+          inProgress: t`In progress`,
+          done: t`Done`,
+          notes: t`Notes`,
+        },
+        withStatus,
+      );
       return client.collections.create({ name: name.trim(), fields });
     },
-    failed: t`Could not create collection`,
+    failed: t`Could not create list`,
     onSaved: (created) => {
       toast.success(t`Saved`);
       setName("");
@@ -452,7 +447,7 @@ function CreateCollectionDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            <Trans>New collection</Trans>
+            <Trans>New list</Trans>
           </DialogTitle>
         </DialogHeader>
         <form
@@ -471,7 +466,7 @@ function CreateCollectionDialog({
                 id="col-new-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder={t`Contacts, Projects, Reading list`}
+                placeholder={t`Contacts, Deals, Projects`}
                 required
               />
             </Field>
@@ -481,14 +476,14 @@ function CreateCollectionDialog({
               </FieldLabel>
               <Switch id="col-new-status" checked={withStatus} onCheckedChange={setWithStatus} />
             </Field>
-            <div className="flex justify-end gap-2 pt-2">
+            <DialogFooter>
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
                 <Trans>Cancel</Trans>
               </Button>
               <Button type="submit" disabled={create.pending || !name.trim()}>
                 <Trans>Create</Trans>
               </Button>
-            </div>
+            </DialogFooter>
           </FieldGroup>
         </form>
       </DialogContent>
@@ -551,14 +546,14 @@ function CreateRecordDialog({
                 onChange={(val) => setValues((prev) => ({ ...prev, [field.id]: val }))}
               />
             ))}
-            <div className="flex justify-end gap-2 pt-2">
+            <DialogFooter>
               <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
                 <Trans>Cancel</Trans>
               </Button>
               <Button type="submit" disabled={save.pending}>
                 <Trans>Save</Trans>
               </Button>
-            </div>
+            </DialogFooter>
           </FieldGroup>
         </form>
       </DialogContent>

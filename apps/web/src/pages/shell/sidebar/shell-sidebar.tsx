@@ -20,6 +20,7 @@ import {
 import { Search, SlidersHorizontal } from "lucide-react";
 import type { ReactNode, Ref, UIEvent } from "react";
 import { useEffect, useState } from "react";
+import { OnboardingChecklist } from "../../../components/account/OnboardingChecklist";
 import { PasskeyOffer } from "../../../components/account/PasskeyOffer";
 import { useUsageHint } from "../../../components/billing/PlanUsage";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
@@ -32,7 +33,7 @@ import {
   switchAccount,
 } from "../../../lib/auth/account-switching";
 import { useSignOut } from "../../../lib/auth/sign-out";
-import { desktopBridge } from "../../../lib/platform/desktop";
+import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import type { BotsSidebarDensity } from "../../../lib/preferences/bots-sidebar-density-pref";
 import type { SpaceQueries } from "../../../lib/query/query";
 import { useQueryUserId } from "../../../lib/query/query";
@@ -93,6 +94,7 @@ export function ShellSidebar({
   toggleSidebarSection,
   setPanel,
   navigate,
+  openNewSection,
   setNewSpaceOpen,
   openAgentImport,
   setCreateBotOpen,
@@ -125,6 +127,7 @@ export function ShellSidebar({
   toggleSidebarSection: (key: string) => void;
   setPanel: (panel: Panel) => void;
   navigate: (path: string) => void;
+  openNewSection: () => void;
   setNewSpaceOpen: (open: boolean) => void;
   openAgentImport: () => void;
   setCreateBotOpen: (open: boolean) => void;
@@ -147,6 +150,7 @@ export function ShellSidebar({
 }) {
   const { t } = useLingui();
   const rail = useAppRail();
+  const hasWindowChrome = windowChromeKind(desktopBridge()) !== "none";
   const workspaceApps = useWorkspaceApps();
   const {
     query,
@@ -194,7 +198,13 @@ export function ShellSidebar({
           isMobile
             ? `absolute inset-y-0 start-0 z-40 flex w-[calc(100%-48px)] max-w-[316px] shrink-0 flex-col border-e border-sidebar-border bg-sidebar transition-transform duration-200 ease-out motion-reduce:transition-none ${mobileOpen ? "translate-x-0" : "-translate-x-full rtl:translate-x-full"}`
             : // The sidebar is fixed to the window edge, so it steps aside for the rail there.
-              `h-full overflow-hidden border-sidebar-border ${rail ? "data-[side=left]:left-18 data-[side=right]:right-18" : ""}`
+              `h-full overflow-hidden border-sidebar-border ${
+                rail
+                  ? hasWindowChrome
+                    ? "data-[side=left]:left-18 data-[side=right]:right-18"
+                    : "data-[side=left]:left-13 data-[side=right]:right-13"
+                  : ""
+              }`
         }
       >
         <SidebarHeader
@@ -219,6 +229,7 @@ export function ShellSidebar({
           setMobileSidebarOpen={setMobileOpen}
           setPanel={setPanel}
           navigate={navigate}
+          openNewSection={openNewSection}
           setNewSpaceOpen={setNewSpaceOpen}
           openAgentImport={openAgentImport}
           setCreateBotOpen={setCreateBotOpen}
@@ -349,7 +360,25 @@ export function ShellSidebar({
         >
           {archived}
         </div>
-        <div className={mini ? "hidden" : "contents"}>
+        <div className={mini ? "hidden" : "flex flex-col gap-2"}>
+          <OnboardingChecklist
+            onWriteMessage={() => setMobileOpen(false)}
+            onOpenIntegrations={() => {
+              setMobileOpen(false);
+              openIntegrations();
+            }}
+            onOpenRoutines={() => {
+              setMobileOpen(false);
+              if (window.location.pathname.includes("/groups/") && bots[0]) {
+                navigate(`/app/${bots[0].id}`);
+              }
+              setPanel("routines");
+            }}
+            onCreateBot={() => {
+              setMobileOpen(false);
+              setCreateBotOpen(true);
+            }}
+          />
           <PasskeyOffer />
         </div>
         <ShellSidebarFooter
@@ -410,6 +439,7 @@ function ShellSidebarFooter({
   const [accounts, setAccounts] = useState<SwitchableAccount[] | null>(null);
   const [droppedAccount, setDroppedAccount] = useState<SwitchableAccount | null>(null);
   const [servers, setServers] = useState<string[]>([]);
+  const [quitAndStopBots, setQuitAndStopBots] = useState(false);
   useEffect(() => {
     if (!menuOpen) return;
     let current = true;
@@ -420,6 +450,11 @@ function ShellSidebarFooter({
       ?.server?.saved?.()
       .then((found) => {
         if (current) setServers(found);
+      });
+    void desktopBridge()
+      ?.bots?.quitAndStopAvailable()
+      .then((available) => {
+        if (current) setQuitAndStopBots(available);
       });
     return () => {
       current = false;
@@ -550,6 +585,14 @@ function ShellSidebarFooter({
           setMenuOpen(false);
           void desktopBridge()?.server?.switch?.(serverUrl);
         }}
+        onQuitAndStopBots={
+          quitAndStopBots
+            ? () => {
+                setMenuOpen(false);
+                void desktopBridge()?.bots?.quitAndStop();
+              }
+            : undefined
+        }
       />
       {droppedAccount && userId ? (
         <ConfirmDialog

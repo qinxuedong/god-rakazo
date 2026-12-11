@@ -892,7 +892,7 @@ export function memoryRetainTurnJob(
   };
 }
 
-export function distillExportJobKey(day: string): string {
+function distillExportJobKey(day: string): string {
   return `distill.export:${day}`;
 }
 

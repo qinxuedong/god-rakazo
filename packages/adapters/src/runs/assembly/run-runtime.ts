@@ -15,6 +15,7 @@ import type { LabFeature } from "@rakazo/contracts";
 import {
   attachmentCountFromEnv,
   availableChatApps,
+  mcpSourcePresetsFor,
   messagingProviderName,
   phoneCallSettings,
   uploadSizeFromEnv,
@@ -31,6 +32,7 @@ import {
 } from "@rakazo/db";
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
+import { browserEgressRouteIssuer } from "../../computers/browser-egress-run.js";
 import { createIdleComputerSweeper } from "../../computers/computer-idle.js";
 import { reconcileComputerUpdates } from "../../computers/computer-update.js";
 import { createDistillExportReconciler } from "../../distill/reconciler.js";
@@ -275,6 +277,7 @@ export function createConnectorRuntime(
 export type ConnectorRuntime = ReturnType<typeof createConnectorRuntime>;
 
 type SetByRunRuntime =
+  | "browserEgress"
   | "connector"
   | "connectors"
   | "mcpEvents"
@@ -359,10 +362,18 @@ export function createRunRuntime(
   const executor = createRunExecutor({
     ...executorDeps,
     runtime,
+    browserEgress: browserEgressRouteIssuer(
+      deps.prisma,
+      deps.userDevices,
+      env.webOrigin,
+      env.encryptionKey,
+    ),
     maxUploadSizeBytes: env.maxUploadSizeBytes,
     maxAttachmentsPerMessage: env.maxAttachmentsPerMessage,
     connector: connectors.stack.connector,
     connectors: connectors.stack.connector,
+    mcpSourcePresets: async () =>
+      mcpSourcePresetsFor(env.webOrigin, await connectors.integrationSettings.configuredIds()),
     mcpEvents: connectors.mcpEvents,
     userCloudAgents: connectors.userCloudAgents,
     listConnectedPlugins: (userId) => connectors.integrationSettings.listConnectedPlugins(userId),
@@ -385,6 +396,7 @@ export function createRunRuntime(
     messaging: messaging
       ? {
           ...createMessagingContextLoader(deps.prisma),
+          surface: messaging,
           chatApps: () =>
             availableChatApps(
               messaging.platforms().map((platform) => platform.provider),

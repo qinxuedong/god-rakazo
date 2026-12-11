@@ -13,7 +13,7 @@ const PAGE_SIZE = 2_000;
 const MAX_PAGES_PER_BOT = 50;
 const ATTACHMENT_KINDS = new Set(["image", "file"]);
 
-export interface DistillExportSummary {
+interface DistillExportSummary {
   day: string;
   bots: number;
   messages: number;
@@ -94,10 +94,7 @@ export async function runDistillExport(
           role: { in: ["user", "bot"] },
           ...(after
             ? {
-                OR: [
-                  { createdAt: { gt: after } },
-                  { createdAt: after, id: { gt: afterId ?? "" } },
-                ],
+                OR: [{ createdAt: { gt: after } }, { createdAt: after, id: { gt: afterId ?? "" } }],
               }
             : {}),
         },
@@ -141,7 +138,11 @@ export async function runDistillExport(
     }
     const file = `${bot.id}.jsonl`;
     const tmp = path.join(dayDir, `${file}.tmp`);
-    await writeFile(tmp, entries.map((entry) => JSON.stringify(entry)).join("\n") + (entries.length ? "\n" : ""), "utf8");
+    await writeFile(
+      tmp,
+      entries.map((entry) => JSON.stringify(entry)).join("\n") + (entries.length ? "\n" : ""),
+      "utf8",
+    );
     await rename(tmp, path.join(dayDir, file));
     if (after) {
       await prisma.distillCursor.upsert({
