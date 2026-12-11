@@ -272,6 +272,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
     space: `"connectionId" IN (SELECT mcc.id FROM meeting_calendar_connections mcc WHERE mcc."spaceId" = ANY($1))`,
   },
 
+  // Export cursors are local to the install; a moved Space starts a new export.
+  distill_cursors: { skip: "export cursor is local to the source", ...leftWith(IN_SPACES) },
+  distill_state: { skip: INSTALL },
+
   // Left behind
   session: { skip: SIGN_IN, count: OWN },
   passkey: { skip: "a passkey is bound to the source's domain", count: OWN },

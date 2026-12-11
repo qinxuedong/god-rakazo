@@ -184,6 +184,9 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
     environment:
+      DISTILL_EXPORT_ENABLED:
+      DISTILL_EXPORT_HOUR_UTC:
+      DISTILL_DROP_DIR:
       NODE_ENV: production
       DATABASE_URL: postgres://rakazo_app:${POSTGRES_APP_PASSWORD:-}@postgres:5432/${POSTGRES_DB:-rakazo}
       REALTIME_DATABASE_URL:
@@ -677,6 +680,9 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
     environment:
+      DISTILL_EXPORT_ENABLED:
+      DISTILL_EXPORT_HOUR_UTC:
+      DISTILL_DROP_DIR:
       NODE_ENV: production
       DATABASE_URL: postgres://rakazo_app:${POSTGRES_APP_PASSWORD:-}@postgres:5432/${POSTGRES_DB:-rakazo}
       REALTIME_DATABASE_URL:
