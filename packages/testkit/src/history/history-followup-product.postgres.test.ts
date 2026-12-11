@@ -12,11 +12,13 @@ describe.skipIf(!enabled)("persisted source-verified history followups", () => {
   it.each([
     { size: 1000 as const, strategy: "snapshots" as const },
     { size: 1000 as const, strategy: undefined },
-    { size: 100 as const, strategy: undefined },
+    { size: 90 as const, strategy: undefined },
   ])(
     "retains source-verified replies with $size originals and $strategy strategy",
     async ({ size, strategy }) => {
-      const fixture = historyFixture(size, "exact");
+      const fixture = historyFixture(size === 90 ? 100 : size, "exact");
+      // This case exercises uncompacted history, below the automatic compaction threshold.
+      if (size === 90) fixture.messages = fixture.messages.slice(0, 90);
       const questions = [
         fixture.ask,
         "What was that Aurora calibration label again?",

@@ -283,6 +283,10 @@ export const TABLE_PLANS: Readonly<Record<string, TablePlan>> = {
   },
   external_triggers: bySpace,
 
+  // Export cursors are local to the install; a moved Space starts a new export.
+  distill_cursors: { skip: "export cursor is local to the source", ...leftWith(IN_SPACES) },
+  distill_state: { skip: INSTALL },
+
   // Left behind
   dev_sandboxes: {
     skip: "ephemeral dev sandboxes are bound to the source install's provider",

@@ -14,6 +14,9 @@ x-app-environment: &app-environment
   # Runtime
   # Not read from .env: .env.example sets development for `pnpm dev`, which would let this
   # stack start with placeholder secrets and content encryption off.
+  DISTILL_EXPORT_ENABLED:
+  DISTILL_EXPORT_HOUR_UTC:
+  DISTILL_DROP_DIR:
   NODE_ENV: production
   # The app's own login, subject to row-level security (docs/self-host-configuration.md#database-roles).
   DATABASE_URL: postgres://rakazo_app:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-rakazo}

@@ -287,10 +287,11 @@ describe.skipIf(!enabled)("history retrieval through executor", () => {
             ],
           },
         });
-        await tx.thread.update({ where: { id: thread.id }, data: { nextMessageSeq: 101 } });
+        await tx.thread.update({ where: { id: thread.id }, data: { nextMessageSeq: 91 } });
       });
+      // Leave room for the turn below the automatic compaction threshold.
       await db.message.createMany({
-        data: Array.from({ length: 100 }, (_, index) => ({
+        data: Array.from({ length: 90 }, (_, index) => ({
           threadId: thread.id,
           seq: index + 1,
           role: "user",

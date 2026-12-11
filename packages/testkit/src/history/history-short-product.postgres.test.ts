@@ -9,9 +9,11 @@ import { startModelEmulator } from "../model-emulator.js";
 const enabled = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
 describe.skipIf(!enabled)("short original product history", () => {
   it.each(["snapshots", "cache-aware"] as const)(
-    "reuses 100 short originals over three turns with %s without lookup or compaction",
+    "reuses 90 short originals over three turns with %s without lookup or compaction",
     async (strategy) => {
       const fixture = historyFixture(100, "exact");
+      // Stay below the 100-message automatic compaction threshold during these three turns.
+      fixture.messages = fixture.messages.slice(0, 90);
       const questions = [
         fixture.ask,
         "Repeat the Aurora calibration label.",
