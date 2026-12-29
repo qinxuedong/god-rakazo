@@ -376,15 +376,7 @@ export async function buildTurnPrompt(
   const { takeoverResume } = hold.takeover;
   const { checkpointModelResolver, savedComputerMode } = parts.saved;
   let { turnCheckpoint } = parts.saved;
-  const {
-    agentSkills,
-    nonOwnerChatRun,
-    savedSkills,
-    task,
-    teamChatAccess,
-    thread,
-    conversationThread,
-  } = parts.records;
+  const { agentSkills, nonOwnerChatRun, savedSkills, task, teamChatAccess, thread } = parts.records;
   const { connectedPlugins } = parts.connected;
   const { compactedHistory, people, speakers } = parts.thread;
   const {

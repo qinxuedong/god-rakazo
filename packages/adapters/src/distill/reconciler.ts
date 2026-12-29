@@ -1,5 +1,5 @@
-import { distillExportJob } from "@rakazo/adapter-kit";
 import type { JobPublisher } from "@rakazo/adapter-kit";
+import { distillExportJob } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 
 /** Beijing 03:00 by default: the day's conversations are in, the bots' routines run after. */
